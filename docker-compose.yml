@@ -1,6 +1,9 @@
+# Nota: as imagens minio/minio e minio/mc foram removidas do Docker Hub em
+# setembro/2026 (comunidade MinIO EOL). Substituídas por pgsty/silo e pgsty/mc,
+# forks compatíveis com S3/API MinIO, mesmas portas (9000/9001) e env vars.
 services:
   minio:
-    image: minio/minio:latest
+    image: docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -11,13 +14,13 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "silo", "healthcheck", "ready"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/mc:latest
     depends_on:
       minio:
         condition: service_healthy
@@ -51,6 +54,7 @@ services:
     environment:
       MINIO_ENDPOINT: http://minio:9000
       PREFECT_API_URL: http://prefect:4200/api
+      PYTHONPATH: /app
     depends_on:
       - minio
       - prefect
@@ -69,6 +73,7 @@ services:
     environment:
       MINIO_ENDPOINT: http://minio:9000
       PREFECT_API_URL: http://prefect:4200/api
+      PYTHONPATH: /app
     depends_on:
       - minio
       - prefect
