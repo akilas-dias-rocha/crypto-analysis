@@ -39,9 +39,9 @@ USER_AGENT = "crypto-analysis-pipeline/1.0 (+https://github.com/akilas-dias-roch
 SOURCE_URL = "https://api.coingecko.com/api/v3/simple/price"
 BRONZE_BUCKET = "bronze"
 
-COINGECKO_IDS = os.getenv("COINGECKO_IDS", "bitcoin,ethereum,solana")
-COINGECKO_VS_CURRENCIES = os.getenv("COINGECKO_VS_CURRENCIES", "usd")
-COINGECKO_API_KEY = os.getenv("COINGECKO_API_KEY", "")
+COINGECKO_IDS = os.getenv("COINGECKO_IDS") or "bitcoin,ethereum,solana"
+COINGECKO_VS_CURRENCIES = os.getenv("COINGECKO_VS_CURRENCIES") or "usd"
+COINGECKO_API_KEY = os.getenv("COINGECKO_API_KEY") or ""
 
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
 MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "minioadmin")
