@@ -1,0 +1,27 @@
+# Variáveis de ambiente (nunca commitar credenciais)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# DuckDB / dbt
+*.duckdb
+.duckdb
+.dbt/
+target/
+dbt_packages/
+
+# Node / Evidence
+node_modules/
+.evidence/
+evidence_app/.evidence/
+*.log
+
+# Sistema / editores
+.DS_Store
+.idea/
+.vscode/
