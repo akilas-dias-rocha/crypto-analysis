@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Dados crus da CoinGecko (JSONL) particionados por dt no bucket bronze.
+    tables:
+      - name: coingecko_simple_price
+        description: >
+          Uma linha por moeda (coin_id) e moeda de referência (vs_currency)
+          por extração, com preço, market cap, volume 24h, variação 24h e
+          metadados de execução (extracted_at, source_url, dt).
+        config:
+          external_location: "read_json_auto('s3://bronze/coingecko/simple_price/dt=*/dados.jsonl', union_by_name=true, filename=true)"

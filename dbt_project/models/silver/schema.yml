@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: silver_coingecko_price
+    description: >
+      Camada silver: cotações CoinGecko tipadas e deduplicadas com grain
+      único (coin_id, vs_currency, dt), mantendo a extração mais recente
+      de cada chave.
+    columns:
+      - name: coin_id
+        description: "Identificador da moeda na CoinGecko (ex.: bitcoin)."
+        tests:
+          - not_null
+      - name: vs_currency
+        description: "Moeda de referência do preço (ex.: usd)."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['usd']
+      - name: price
+        description: Preço atual na moeda de referência (maior que zero).
+        tests:
+          - not_null
+      - name: market_cap
+        description: Market cap total na moeda de referência.
+      - name: vol_24h
+        description: Volume de negociação nas últimas 24 horas.
+      - name: change_24h
+        description: Variação percentual nas últimas 24 horas.
+      - name: last_updated_at
+        description: Timestamp UTC da última atualização na CoinGecko.
+      - name: extracted_at
+        description: Timestamp UTC da extração vencedora na ingestão.
+      - name: source_url
+        description: URL final da requisição à API CoinGecko.
+      - name: dt
+        description: Partição de ingestão (YYYY-MM-DD).
+        tests:
+          - not_null

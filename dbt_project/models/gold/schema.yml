@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: mart_daily_price
+    description: >
+      Mart analítico (gold) de cotação diária por moeda. Grain:
+      (dt, coin_id, vs_currency). Materializado como upsert incremental
+      (delete+insert) e exportado para
+      s3://gold/marts/mart_daily_price.parquet a cada build.
+    columns:
+      - name: dt
+        description: Data da cotação (YYYY-MM-DD).
+        tests:
+          - not_null
+      - name: coin_id
+        description: "Identificador da moeda na CoinGecko (ex.: bitcoin)."
+        tests:
+          - not_null
+      - name: vs_currency
+        description: "Moeda de referência do preço (ex.: usd)."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['usd']
+      - name: price
+        description: Preço de fechamento da extração do dia.
+        tests:
+          - not_null
+      - name: market_cap
+        description: Market cap total na moeda de referência.
+      - name: vol_24h
+        description: Volume de negociação nas últimas 24 horas.
+      - name: change_24h
+        description: Variação percentual nas últimas 24 horas.
+      - name: last_updated_at
+        description: Timestamp UTC da última atualização na CoinGecko.
+      - name: source_extracted_at
+        description: Timestamp UTC da extração de origem (silver).
+      - name: dbt_updated_at
+        description: Timestamp da última execução do dbt que gravou a linha.

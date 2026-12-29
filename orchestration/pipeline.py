@@ -1,13 +1,14 @@
 """Orquestração do pipeline crypto-analysis com Prefect.
 
 Flow diário (cron 03:00 UTC) que executa a ingestão CoinGecko para o
-bucket bronze. As etapas de dbt (silver/gold) e Evidence serão
-encadeadas aqui nas próximas fases do projeto.
+bucket bronze e, em seguida, o `dbt build` das camadas silver/gold.
+O build do Evidence será encadeado aqui numa próxima fase.
 """
 
 from __future__ import annotations
 
 import logging
+import subprocess
 import sys
 
 from prefect import flow, get_run_logger, task
@@ -33,17 +34,37 @@ def tarefa_ingestao() -> None:
         )
 
 
+@task(name="dbt-build", retries=2, retry_delay_seconds=[60, 180])
+def tarefa_dbt_build() -> None:
+    """Executa `dbt build` (bronze -> silver -> gold + testes + export Parquet)."""
+    resultado = subprocess.run(
+        [
+            "dbt",
+            "build",
+            "--project-dir",
+            "dbt_project",
+            "--profiles-dir",
+            "dbt_project",
+        ],
+        check=False,
+    )
+    if resultado.returncode != 0:
+        raise RuntimeError(
+            "dbt build falhou; consulte os logs do task para detalhes."
+        )
+
+
 @flow(name="crypto-analysis-diario", log_prints=True)
 def crypto_pipeline() -> None:
-    """Flow principal: ingestão CoinGecko -> (dbt silver/gold -> Evidence)."""
+    """Flow principal: ingestão CoinGecko -> dbt build (silver/gold)."""
     logger = get_run_logger()
     logger.info("Iniciando pipeline diário de criptomoedas")
 
     tarefa_ingestao()
+    tarefa_dbt_build()
 
-    # Próximas fases (fora do escopo atual):
-    # 1. dbt build (silver/gold) via subprocess ou container dbt
-    # 2. build/refresh do Evidence
+    # Próxima fase (fora do escopo atual):
+    # 1. build/refresh do Evidence lendo s3://gold/marts/*.parquet
 
     logger.info("Pipeline concluído com sucesso")
 
