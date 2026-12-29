@@ -64,5 +64,5 @@ cp .env.example .env
 ## Contratos de dados
 
 - Partição: `dt=YYYY-MM-DD`
-- Bronze: `s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.parquet`
+- Bronze: `s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl`
 - Idempotência: reexecuções no mesmo `dt` sobrescrevem a partição sem duplicar linhas

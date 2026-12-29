@@ -36,13 +36,16 @@ Fonte de dados (CoinGecko)
 Endpoint inicial:
 GET https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd
 
+## Pull Request
+Use o template pull_request_template.md para gerar o texto do Pull Request.
+
 Requisitos de ingestão:
 
 Incluir User-Agent descritivo e tratamento de 429 Too Many Requests / timeout com backoff.
 
 Registrar metadados de execução junto ao payload (extracted_at, source_url, dt=YYYY-MM-DD).
 
-Gravar em s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.parquet (ou JSONL bruto + Parquet na camada seguinte, mantendo partição por data).
+Gravar em s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl (JSONL com metadados de extração por linha; Parquet fica para a camada seguinte, mantendo partição por data).
 
 Regras de storage, DuckDB e dbt
 MinIO local em Docker: usar http://minio:9000 dentro da rede Docker, s3_use_ssl = false e s3_url_style = 'path'.

@@ -1,5 +1,3 @@
-## Título
-
 ## Resumo
 
 ## Evidência
