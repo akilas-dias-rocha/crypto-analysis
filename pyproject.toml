@@ -17,7 +17,6 @@ dependencies = [
     "prefect>=3.0",
     "duckdb>=1.0",
     "dbt-duckdb>=1.8",
-    "pyarrow>=15.0",
     "tenacity>=8.2",
 ]
 

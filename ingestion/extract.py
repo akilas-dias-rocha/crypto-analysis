@@ -1,13 +1,12 @@
 """Ingestão de preços da API pública CoinGecko para a camada Bronze.
 
 Coleta o endpoint /simple/price, anexa metadados de execução e grava
-um arquivo Parquet particionado por data (dt=YYYY-MM-DD) no bucket
+um arquivo JSONL particionado por data (dt=YYYY-MM-DD) no bucket
 `bronze` do MinIO, de forma idempotente (sobrescreve a partição do dia).
 """
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import os
@@ -16,8 +15,6 @@ from datetime import datetime, timezone
 from typing import Any
 
 import boto3
-import pyarrow as pa
-import pyarrow.parquet as pq
 import requests
 from botocore.exceptions import BotoCoreError, ClientError
 from tenacity import (
@@ -139,26 +136,10 @@ def converter_para_linhas(
     return linhas
 
 
-def serializar_parquet(linhas: list[dict[str, Any]]) -> bytes:
-    """Converte as linhas em bytes Parquet com tipagem explícita."""
-    schema = pa.schema(
-        [
-            ("coin_id", pa.string()),
-            ("vs_currency", pa.string()),
-            ("price", pa.float64()),
-            ("market_cap", pa.float64()),
-            ("vol_24h", pa.float64()),
-            ("change_24h", pa.float64()),
-            ("last_updated_at", pa.int64()),
-            ("extracted_at", pa.string()),
-            ("source_url", pa.string()),
-            ("dt", pa.string()),
-        ]
-    )
-    table = pa.Table.from_pylist(linhas, schema=schema)
-    buffer = io.BytesIO()
-    pq.write_table(table, buffer, compression="zstd")
-    return buffer.getvalue()
+def serializar_jsonl(linhas: list[dict[str, Any]]) -> bytes:
+    """Converte as linhas em bytes JSONL (uma linha JSON por registro)."""
+    linhas_json = [json.dumps(linha, ensure_ascii=False) for linha in linhas]
+    return ("\n".join(linhas_json) + "\n").encode("utf-8")
 
 
 def gravar_no_minio(conteudo: bytes, chave: str) -> None:
@@ -175,7 +156,7 @@ def gravar_no_minio(conteudo: bytes, chave: str) -> None:
             Bucket=BRONZE_BUCKET,
             Key=chave,
             Body=conteudo,
-            ContentType="application/vnd.apache.parquet",
+            ContentType="application/x-ndjson",
         )
     except (ClientError, BotoCoreError) as exc:
         raise ErroIngestao(f"Falha ao gravar {chave} no MinIO: {exc}") from exc
@@ -184,7 +165,7 @@ def gravar_no_minio(conteudo: bytes, chave: str) -> None:
 def main() -> int:
     agora = datetime.now(timezone.utc)
     dt = agora.strftime("%Y-%m-%d")
-    chave = f"coingecko/simple_price/dt={dt}/dados.parquet"
+    chave = f"coingecko/simple_price/dt={dt}/dados.jsonl"
 
     log.info("Iniciando ingestão CoinGecko (ids=%s, vs=%s)", COINGECKO_IDS, COINGECKO_VS_CURRENCIES)
     try:
@@ -192,7 +173,7 @@ def main() -> int:
         linhas = converter_para_linhas(payload, source_url, agora, dt)
         if not linhas:
             raise ErroIngestao("A API retornou payload vazio ou não reconhecido.")
-        conteudo = serializar_parquet(linhas)
+        conteudo = serializar_jsonl(linhas)
         gravar_no_minio(conteudo, chave)
     except ErroIngestao as exc:
         log.error("Erro de ingestão: %s", exc)

@@ -9,15 +9,16 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
     healthcheck:
       test: ["CMD", "silo", "healthcheck", "ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      retries: 3
 
   minio-init:
     image: pgsty/mc:latest
@@ -39,11 +40,12 @@ services:
     image: prefecthq/prefect:3-latest
     command: prefect server start --host 0.0.0.0
     ports:
-      - "4200:4200"
+      - "127.0.0.1:4200:4200"
     volumes:
       - prefect_data:/root/.prefect
     environment:
       PREFECT_API_URL: ${PREFECT_API_URL:-http://prefect:4200/api}
+      PREFECT_UI_API_URL: http://localhost:4200/api
 
   pipeline:
     build:
@@ -56,8 +58,12 @@ services:
       PREFECT_API_URL: http://prefect:4200/api
       PYTHONPATH: /app
     depends_on:
-      - minio
-      - prefect
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      prefect:
+        condition: service_started
     volumes:
       - .:/app
     working_dir: /app
@@ -75,8 +81,12 @@ services:
       PREFECT_API_URL: http://prefect:4200/api
       PYTHONPATH: /app
     depends_on:
-      - minio
-      - prefect
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      prefect:
+        condition: service_started
     volumes:
       - .:/app
     working_dir: /app
