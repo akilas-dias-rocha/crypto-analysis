@@ -1,0 +1,13 @@
+.venv/
+venv/
+.git/
+__pycache__/
+*.pyc
+.env
+.duckdb
+.dbt/
+target/
+dbt_packages/
+node_modules/
+.evidence/
+*.log
