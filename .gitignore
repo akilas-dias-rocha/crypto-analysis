@@ -27,3 +27,10 @@ evidence_app/.evidence/
 .DS_Store
 .idea/
 .vscode/
+
+# OpenCode (gerado localmente; skills e AGENTS.md são versionados)
+.opencode/node_modules/
+.opencode/package.json
+.opencode/package-lock.json
+.opencode/bun.lock
+.opencode/.gitignore
