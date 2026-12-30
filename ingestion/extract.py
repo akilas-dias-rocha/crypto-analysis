@@ -162,22 +162,30 @@ def gravar_no_minio(conteudo: bytes, chave: str) -> None:
         raise ErroIngestao(f"Falha ao gravar {chave} no MinIO: {exc}") from exc
 
 
-def main() -> int:
+def executar_ingestao() -> dict[str, Any]:
+    """Executa a ingestão Bronze e retorna o resumo da execução.
+
+    Returns:
+        Dict com `dt`, `linhas`, `bucket` e `chave` do objeto gravado.
+
+    Raises:
+        ErroIngestao: falha na API CoinGecko ou na gravação no MinIO.
+    """
     agora = datetime.now(timezone.utc)
     dt = agora.strftime("%Y-%m-%d")
     chave = f"coingecko/simple_price/dt={dt}/dados.jsonl"
 
-    log.info("Iniciando ingestão CoinGecko (ids=%s, vs=%s)", COINGECKO_IDS, COINGECKO_VS_CURRENCIES)
-    try:
-        payload, source_url = extrair_precos()
-        linhas = converter_para_linhas(payload, source_url, agora, dt)
-        if not linhas:
-            raise ErroIngestao("A API retornou payload vazio ou não reconhecido.")
-        conteudo = serializar_jsonl(linhas)
-        gravar_no_minio(conteudo, chave)
-    except ErroIngestao as exc:
-        log.error("Erro de ingestão: %s", exc)
-        return 1
+    log.info(
+        "Iniciando ingestão CoinGecko (ids=%s, vs=%s)",
+        COINGECKO_IDS,
+        COINGECKO_VS_CURRENCIES,
+    )
+    payload, source_url = extrair_precos()
+    linhas = converter_para_linhas(payload, source_url, agora, dt)
+    if not linhas:
+        raise ErroIngestao("A API retornou payload vazio ou não reconhecido.")
+    conteudo = serializar_jsonl(linhas)
+    gravar_no_minio(conteudo, chave)
 
     log.info(
         "Ingestão concluída: %d linhas gravadas em s3://%s/%s",
@@ -185,6 +193,16 @@ def main() -> int:
         BRONZE_BUCKET,
         chave,
     )
+    return {"dt": dt, "linhas": len(linhas), "bucket": BRONZE_BUCKET, "chave": chave}
+
+
+def main() -> int:
+    """Entry point da CLI: 0 em sucesso, 1 em falha de ingestão."""
+    try:
+        executar_ingestao()
+    except ErroIngestao as exc:
+        log.error("Erro de ingestão: %s", exc)
+        return 1
     return 0
 
 
