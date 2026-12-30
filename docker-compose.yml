@@ -36,16 +36,35 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
 
+  postgres:
+    image: docker.io/postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-prefect}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prefect}
+      POSTGRES_DB: ${POSTGRES_DB:-prefect}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-prefect} -d $${POSTGRES_DB:-prefect}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
   prefect:
     image: prefecthq/prefect:3-latest
     command: prefect server start --host 0.0.0.0
     ports:
       - "127.0.0.1:4200:4200"
-    volumes:
-      - prefect_data:/root/.prefect
     environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://${POSTGRES_USER:-prefect}:${POSTGRES_PASSWORD:-prefect}@postgres:5432/${POSTGRES_DB:-prefect}
       PREFECT_API_URL: ${PREFECT_API_URL:-http://prefect:4200/api}
       PREFECT_UI_API_URL: http://localhost:4200/api
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   pipeline:
     build:
@@ -94,4 +113,4 @@ services:
 
 volumes:
   minio_data:
-  prefect_data:
+  postgres_data:
