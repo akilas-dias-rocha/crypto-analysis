@@ -1,0 +1,29 @@
+name: 'crypto_analysis'
+version: '1.0.0'
+config-version: 2
+profile: 'crypto_analysis'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+on-run-start:
+  - "{{ register_upstream_external_models() }}"
+
+models:
+  crypto_analysis:
+    bronze:
+      +materialized: view
+    silver:
+      +materialized: external
+      +format: parquet
+      +location: 's3://silver/coingecko_price/silver_coingecko_price.parquet'
+    gold:
+      +materialized: incremental

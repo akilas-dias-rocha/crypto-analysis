@@ -1,0 +1,18 @@
+# Perfil dbt-duckdb: lê o JSONL do bucket bronze e grava o Parquet do
+# bucket gold via httpfs. Credenciais sempre via env_var (nunca commitadas).
+crypto_analysis:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Arquivo (não :memory:) para preservar views/tabelas entre runs parciais.
+      path: "{{ env_var('DBT_DUCKDB_PATH', '/app/dbt_project/dbt.duckdb') }}"
+      extensions:
+        - httpfs
+      settings:
+        s3_endpoint: minio:9000
+        s3_url_style: path
+        s3_use_ssl: false
+        s3_region: us-east-1
+        s3_access_key_id: "{{ env_var('MINIO_ROOT_USER', 'minioadmin') }}"
+        s3_secret_access_key: "{{ env_var('MINIO_ROOT_PASSWORD', 'minioadmin') }}"
