@@ -7,7 +7,8 @@ Pipeline de engenharia de dados em arquitetura medalhão (Bronze, Prata e Ouro) 
 | Camada | Tecnologia | Responsabilidade |
 |---|---|---|
 | Ingestão | Python (`requests` + `boto3`) | Coleta da API CoinGecko |
-| Orquestração | Prefect | Agendamento e execução do pipeline (diário às 03:00 UTC) |
+| Orquestração | Prefect 3 | Agendamento e execução do pipeline (diário às 03:00 UTC) |
+| Estado do Prefect | PostgreSQL | Backend do `prefect server` (nunca SQLite) |
 | Storage | MinIO (S3 compatível) | Buckets `bronze`, `silver` e `gold` |
 | Transformação | DuckDB + `dbt-duckdb` | Modelos e testes das camadas Prata e Ouro |
 | Dataviz | Evidence | Relatórios lendo Parquet do bucket `gold` |
@@ -16,15 +17,21 @@ Pipeline de engenharia de dados em arquitetura medalhão (Bronze, Prata e Ouro) 
 
 ```text
 crypto-analysis/
-├── AGENTS.md
-├── docker-compose.yml          # MinIO, Prefect, pipeline e scheduler
-├── Dockerfile                  # Imagem Python do pipeline
+├── .opencode/
+│   ├── AGENTS.md               # Convenções do projeto
+│   └── skills/data-pipeline/   # Skill com as diretrizes do pipeline
+├── docker-compose.yml          # MinIO, Postgres, Prefect, pipeline e scheduler
+├── Dockerfile                  # Imagem Python do pipeline (usuário não-root)
 ├── .env.example                # Template de variáveis de ambiente
 ├── pyproject.toml              # Dependências Python
+├── dbt_project/
+│   ├── dbt_project.yml         # Projeto dbt (bronze/silver/gold)
+│   ├── profiles.yml            # DuckDB + httpfs (targets dev/prod)
+│   └── models/                 # Modelos e testes dbt
 ├── ingestion/
-│   └── extract.py              # Coleta CoinGecko → Parquet particionado no bronze
+│   └── extract.py              # Coleta CoinGecko → JSONL particionado no bronze
 └── orchestration/
-    └── pipeline.py             # Flow Prefect com execução diária agendada
+    └── pipeline.py             # Flow Prefect: ingestão → dbt build
 ```
 
 ## Pré-requisitos
@@ -35,7 +42,7 @@ crypto-analysis/
 ## Comandos operacionais
 
 ```bash
-# Subir serviços (MinIO + Prefect + scheduler)
+# Subir serviços (MinIO + Postgres + Prefect + scheduler)
 docker compose up -d
 
 # Ver logs
@@ -44,12 +51,22 @@ docker compose logs -f
 # Rodar ingestão isolada
 docker compose run --rm pipeline python ingestion/extract.py
 
+# Rodar dbt build (modelos + testes silver/gold)
+docker compose run --rm pipeline dbt build --project-dir dbt_project --profiles-dir dbt_project
+
+# Rodar dbt build no target prod
+docker compose run --rm pipeline dbt build --project-dir dbt_project --profiles-dir dbt_project --target prod
+
 # Interface do Prefect
 # http://localhost:4200
 
 # Interface do MinIO Console
 # http://localhost:9001
 ```
+
+> **Atenção:** nunca rode `dbt build` manualmente enquanto o scheduler estiver
+> gravando no mesmo `dbt.duckdb` — o flow usa o global concurrency limit
+> `duckdb-write=1`, mas comandos manuais fora do Prefect não passam por ele.
 
 ## Configuração
 
@@ -65,4 +82,6 @@ cp .env.example .env
 
 - Partição: `dt=YYYY-MM-DD`
 - Bronze: `s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl`
+- Silver: `s3://silver/coingecko_price/silver_coingecko_price.parquet`
+- Gold: `s3://gold/marts/mart_daily_price.parquet`
 - Idempotência: reexecuções no mesmo `dt` sobrescrevem a partição sem duplicar linhas
