@@ -29,9 +29,14 @@ crypto-analysis/
 │   ├── profiles.yml            # DuckDB + httpfs (targets dev/prod)
 │   └── models/                 # Modelos e testes dbt
 ├── ingestion/
-│   └── extract.py              # Coleta CoinGecko → JSONL particionado no bronze
+│   ├── client.py               # Cliente CoinGecko (headers, backoff 429, ErroIngestao)
+│   └── bronze.py               # JSONL + gravação idempotente no bucket bronze
+├── pipelines/                  # Um pipeline por endpoint, cada um com tasks.py + flow.py
+│   ├── simple_price/           # GET /simple/price
+│   ├── global_stats/           # GET /global (mcap, volume, dominância BTC/ETH)
+│   └── coins_markets/          # GET /coins/markets (rankings + sparkline)
 └── orchestration/
-    └── pipeline.py             # Flow Prefect: ingestão → dbt build
+    └── pipeline.py             # Flow diário: 3 ingestões → dbt build; serve de todos os flows
 ```
 
 ## Pré-requisitos
@@ -48,8 +53,10 @@ docker compose up -d
 # Ver logs
 docker compose logs -f
 
-# Rodar ingestão isolada
-docker compose run --rm pipeline python ingestion/extract.py
+# Rodar uma ingestão isolada (uma vez)
+docker compose run --rm pipeline python pipelines/simple_price/flow.py --executar-uma-vez
+docker compose run --rm pipeline python pipelines/global_stats/flow.py --executar-uma-vez
+docker compose run --rm pipeline python pipelines/coins_markets/flow.py --executar-uma-vez
 
 # Rodar dbt build (modelos + testes silver/gold)
 docker compose run --rm pipeline dbt build --project-dir dbt_project --profiles-dir dbt_project
@@ -81,7 +88,10 @@ cp .env.example .env
 ## Contratos de dados
 
 - Partição: `dt=YYYY-MM-DD`
-- Bronze: `s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl`
+- Bronze:
+  - `s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl`
+  - `s3://bronze/coingecko/global_stats/dt=YYYY-MM-DD/dados.jsonl`
+  - `s3://bronze/coingecko/coins_markets/dt=YYYY-MM-DD/dados.jsonl`
 - Silver: `s3://silver/coingecko_price/silver_coingecko_price.parquet`
 - Gold: `s3://gold/marts/mart_daily_price.parquet`
 - Idempotência: reexecuções no mesmo `dt` sobrescrevem a partição sem duplicar linhas

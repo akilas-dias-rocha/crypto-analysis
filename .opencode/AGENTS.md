@@ -22,9 +22,14 @@ crypto-analysis/
 ├── .env                        # Variáveis de ambiente (nunca commitar)
 ├── pyproject.toml              # Dependências Python (requests, boto3, prefect, duckdb, dbt-duckdb)
 ├── ingestion/
-│   └── extract.py              # Coleta CoinGecko e gravação particionada no MinIO
+│   ├── client.py               # Cliente CoinGecko (headers, backoff 429, ErroIngestao)
+│   └── bronze.py               # JSONL + gravação idempotente no bucket bronze
+├── pipelines/                  # Um pipeline por endpoint, cada um com tasks.py + flow.py
+│   ├── simple_price/           # GET /simple/price
+│   ├── global_stats/           # GET /global
+│   └── coins_markets/          # GET /coins/markets
 ├── orchestration/
-│   └── pipeline.py             # Flow Prefect: ingestão -> dbt build -> build/refresh Evidence
+│   └── pipeline.py             # Flow diário: 3 ingestões -> dbt build; serve de todos os flows
 ├── dbt_project/
 │   ├── dbt_project.yml
 │   ├── profiles.yml            # DuckDB + httpfs apontando para o MinIO
@@ -37,8 +42,10 @@ crypto-analysis/
     └── pages/
         └── index.md            # Relatórios em Markdown + SQL
 Fonte de dados (CoinGecko)
-Endpoint inicial:
-GET https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd
+Endpoints ingeridos (demo):
+- GET /simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd
+- GET /global
+- GET /coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&sparkline=true
 
 ## Pull Request
 Use o template pull_request_template.md para gerar o texto do Pull Request.
@@ -49,7 +56,7 @@ Incluir User-Agent descritivo e tratamento de 429 Too Many Requests / timeout co
 
 Registrar metadados de execução junto ao payload (extracted_at, source_url, dt=YYYY-MM-DD).
 
-Gravar em s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl (JSONL com metadados de extração por linha; Parquet fica para a camada seguinte, mantendo partição por data).
+Gravar em s3://bronze/coingecko/<entidade>/dt=YYYY-MM-DD/dados.jsonl, onde `<entidade>` é simple_price, global_stats ou coins_markets (JSONL com metadados de extração por linha; Parquet fica para a camada seguinte, mantendo partição por data).
 
 Regras de storage, DuckDB e dbt
 MinIO local em Docker: usar http://minio:9000 dentro da rede Docker, s3_use_ssl = false e s3_url_style = 'path'.
@@ -72,7 +79,7 @@ Subir serviços: docker compose up -d
 
 Verificar logs: docker compose logs -f
 
-Rodar ingestão isolada: docker compose run --rm pipeline python ingestion/extract.py
+Rodar ingestão isolada: docker compose run --rm pipeline python pipelines/<entidade>/flow.py --executar-uma-vez
 
 Rodar testes e modelos dbt: docker compose run --rm pipeline dbt build --project-dir dbt_project --profiles-dir dbt_project
 
@@ -81,7 +88,7 @@ Build do Evidence (fase futura): docker compose run --rm evidence npm run build
 Limites e segurança para agentes
 Nunca editar ou sugerir commit de credenciais reais em .env ou profiles.yml.
 
-Não alterar contratos de partição (dt=YYYY-MM-DD) ou nomes de buckets sem atualizar ingestion/, dbt_project/ e evidence_app/ juntos.
+Não alterar contratos de partição (dt=YYYY-MM-DD) ou nomes de buckets sem atualizar pipelines/, ingestion/, dbt_project/ e evidence_app/ juntos.
 
 Ao criar ou alterar modelos dbt, sempre adicionar/atualizar testes básicos e rodar dbt compile / dbt build quando o ambiente estiver disponível.
 

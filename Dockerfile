@@ -26,4 +26,4 @@ USER app
 ENV PYTHONUNBUFFERED=1 \
     HOME=/home/app
 
-CMD ["python", "-c", "print('Use: docker compose run --rm pipeline python ingestion/extract.py')"]
+CMD ["python", "-c", "print('Use: docker compose run --rm pipeline python pipelines/simple_price/flow.py --executar-uma-vez')"]
