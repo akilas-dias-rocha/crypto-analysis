@@ -29,3 +29,89 @@ models:
         description: Partição de ingestão (YYYY-MM-DD).
       - name: filename
         description: Caminho do arquivo JSONL de origem (metadado filename=true do read_json_auto).
+  - name: bronze_coingecko_global_stats
+    description: >
+      Camada bronze: leitura crua do JSONL de /global particionado por dt.
+      Nenhuma regra de negócio é aplicada aqui (tipagem e deduplicação são
+      responsabilidade da silver).
+    columns:
+      - name: active_cryptocurrencies
+        description: Número de criptomoedas ativas rastreadas pela CoinGecko.
+      - name: markets
+        description: Número de exchanges/moedas de mercado ativas.
+      - name: ongoing_icos
+        description: Número de ICOs em andamento.
+      - name: ended_icos
+        description: Número de ICOs encerrados.
+      - name: vs_currency
+        description: "Moeda de referência dos agregados (ex.: usd)."
+      - name: total_market_cap
+        description: Market cap total do mercado na moeda de referência.
+      - name: total_volume_24h
+        description: Volume total negociado nas últimas 24 horas.
+      - name: btc_dominance
+        description: Dominância do Bitcoin no market cap (%).
+      - name: eth_dominance
+        description: Dominância do Ethereum no market cap (%).
+      - name: market_cap_change_24h_pct
+        description: Variação percentual do market cap total nas últimas 24h.
+      - name: updated_at
+        description: Timestamp (epoch segundos) da última atualização na CoinGecko.
+      - name: extracted_at
+        description: Timestamp ISO (UTC) da execução da ingestão.
+      - name: source_url
+        description: URL final da requisição à API CoinGecko.
+      - name: dt
+        description: Partição de ingestão (YYYY-MM-DD).
+      - name: filename
+        description: Caminho do arquivo JSONL de origem (metadado filename=true do read_json_auto).
+  - name: bronze_coingecko_coins_markets
+    description: >
+      Camada bronze: leitura crua do JSONL de /coins/markets particionado
+      por dt. Nenhuma regra de negócio é aplicada aqui (tipagem e
+      deduplicação são responsabilidade da silver).
+    columns:
+      - name: coin_id
+        description: "Identificador da moeda na CoinGecko (ex.: bitcoin)."
+      - name: symbol
+        description: "Símbolo da moeda (ex.: btc)."
+      - name: name
+        description: "Nome da moeda (ex.: Bitcoin)."
+      - name: vs_currency
+        description: "Moeda de referência do preço (ex.: usd)."
+      - name: rank
+        description: Ranking da moeda por market cap.
+      - name: price
+        description: Preço atual na moeda de referência.
+      - name: market_cap
+        description: Market cap total na moeda de referência.
+      - name: volume_24h
+        description: Volume de negociação nas últimas 24 horas.
+      - name: change_24h_pct
+        description: Variação percentual nas últimas 24 horas.
+      - name: high_24h
+        description: Máxima das últimas 24 horas.
+      - name: low_24h
+        description: Mínima das últimas 24 horas.
+      - name: circulating_supply
+        description: Oferta em circulação.
+      - name: total_supply
+        description: Oferta total.
+      - name: max_supply
+        description: Oferta máxima (null se ilimitada).
+      - name: ath
+        description: Preço de máxima histórica.
+      - name: ath_change_pct
+        description: Variação % em relação à máxima histórica.
+      - name: last_updated
+        description: Timestamp ISO da última atualização na CoinGecko.
+      - name: sparkline_in_7d
+        description: Lista de preços dos últimos 7 dias (sparkline).
+      - name: extracted_at
+        description: Timestamp ISO (UTC) da execução da ingestão.
+      - name: source_url
+        description: URL final da requisição à API CoinGecko.
+      - name: dt
+        description: Partição de ingestão (YYYY-MM-DD).
+      - name: filename
+        description: Caminho do arquivo JSONL de origem (metadado filename=true do read_json_auto).

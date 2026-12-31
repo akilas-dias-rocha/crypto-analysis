@@ -1,5 +1,10 @@
 -- Silver: tipagem explícita, normalização e deduplicação por
 -- (coin_id, vs_currency, dt) mantendo a extração mais recente.
+{{ config(
+    materialized='external',
+    format='parquet',
+    location='s3://silver/coingecko_price/silver_coingecko_price.parquet'
+) }}
 with source as (
 
     select * from {{ ref('bronze_coingecko_simple_price') }}

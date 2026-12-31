@@ -92,6 +92,12 @@ cp .env.example .env
   - `s3://bronze/coingecko/simple_price/dt=YYYY-MM-DD/dados.jsonl`
   - `s3://bronze/coingecko/global_stats/dt=YYYY-MM-DD/dados.jsonl`
   - `s3://bronze/coingecko/coins_markets/dt=YYYY-MM-DD/dados.jsonl`
-- Silver: `s3://silver/coingecko_price/silver_coingecko_price.parquet`
-- Gold: `s3://gold/marts/mart_daily_price.parquet`
+- Silver:
+  - `s3://silver/coingecko_price/silver_coingecko_price.parquet`
+  - `s3://silver/coingecko_global_stats/silver_coingecko_global_stats.parquet`
+  - `s3://silver/coingecko_coins_markets/silver_coingecko_coins_markets.parquet`
+- Gold:
+  - `s3://gold/marts/mart_daily_price.parquet`
+  - `s3://gold/marts/mart_daily_market_overview.parquet`
+  - `s3://gold/marts/mart_daily_coin_ranking.parquet`
 - Idempotência: reexecuções no mesmo `dt` sobrescrevem a partição sem duplicar linhas
