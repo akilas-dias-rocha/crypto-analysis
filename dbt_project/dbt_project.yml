@@ -21,9 +21,12 @@ models:
   crypto_analysis:
     bronze:
       +materialized: view
+      +tags: [bronze]
     silver:
       +materialized: external
       +format: parquet
-      +location: 's3://silver/coingecko_price/silver_coingecko_price.parquet'
+      +tags: [silver]
+      # +location é definido por modelo (cada silver tem seu Parquet no MinIO)
     gold:
       +materialized: incremental
+      +tags: [gold]

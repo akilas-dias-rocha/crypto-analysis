@@ -11,3 +11,17 @@ sources:
           metadados de execução (extracted_at, source_url, dt).
         config:
           external_location: "read_json_auto('s3://bronze/coingecko/simple_price/dt=*/dados.jsonl', union_by_name=true, filename=true)"
+      - name: coingecko_global_stats
+        description: >
+          Uma linha por data de execução com o snapshot agregado do mercado
+          (mcap total, volume 24h, dominância BTC/ETH, nº de moedas ativas,
+          ICAs) e metadados de execução.
+        config:
+          external_location: "read_json_auto('s3://bronze/coingecko/global_stats/dt=*/dados.jsonl', union_by_name=true, filename=true)"
+      - name: coingecko_coins_markets
+        description: >
+          Uma linha por moeda (coin_id) e moeda de referência (vs_currency)
+          por extração, com ranking de market cap, preço, supply, ATH e
+          sparkline de 7 dias, mais metadados de execução.
+        config:
+          external_location: "read_json_auto('s3://bronze/coingecko/coins_markets/dt=*/dados.jsonl', union_by_name=true, filename=true)"

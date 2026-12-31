@@ -27,6 +27,7 @@ evidence_app/.evidence/
 .DS_Store
 .idea/
 .vscode/
+*:Zone.Identifier
 
 # OpenCode (gerado localmente; skills e AGENTS.md são versionados)
 .opencode/node_modules/
