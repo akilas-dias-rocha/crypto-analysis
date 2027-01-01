@@ -7,20 +7,20 @@ de paginação —, transformação, carga) e são encadeadas pelo flow em
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from prefect import task
 
 from ingestion.bronze import gravar_linhas
 from ingestion.client import buscar
+from utils import env_int, env_str
 
 SOURCE_PATH = "/coins/markets"
 ENTIDADE = "coins_markets"
 
-COINGECKO_VS_CURRENCIES = os.getenv("COINGECKO_VS_CURRENCIES") or "usd"
-COINGECKO_MARKETS_PER_PAGE = int(os.getenv("COINGECKO_MARKETS_PER_PAGE") or "250")
-COINGECKO_MARKETS_PAGES = int(os.getenv("COINGECKO_MARKETS_PAGES") or "1")
+COINGECKO_VS_CURRENCIES = env_str("COINGECKO_VS_CURRENCIES", "usd")
+COINGECKO_MARKETS_PER_PAGE = env_int("COINGECKO_MARKETS_PER_PAGE", 250)
+COINGECKO_MARKETS_PAGES = env_int("COINGECKO_MARKETS_PAGES", 1)
 
 
 def montar_params(pagina: int) -> dict[str, Any]:

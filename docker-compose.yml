@@ -92,7 +92,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: python orchestration/pipeline.py
+    command: python orchestration/serve.py
     env_file:
       - .env
     environment:

@@ -6,19 +6,19 @@ carga) e são encadeadas pelo flow em `pipelines/simple_price/flow.py`.
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from prefect import task
 
 from ingestion.bronze import gravar_linhas
 from ingestion.client import buscar
+from utils import env_str
 
 SOURCE_PATH = "/simple/price"
 ENTIDADE = "simple_price"
 
-COINGECKO_IDS = os.getenv("COINGECKO_IDS") or "bitcoin,ethereum,solana"
-COINGECKO_VS_CURRENCIES = os.getenv("COINGECKO_VS_CURRENCIES") or "usd"
+COINGECKO_IDS = env_str("COINGECKO_IDS", "bitcoin,ethereum,solana")
+COINGECKO_VS_CURRENCIES = env_str("COINGECKO_VS_CURRENCIES", "usd")
 
 
 def montar_params() -> dict[str, Any]:

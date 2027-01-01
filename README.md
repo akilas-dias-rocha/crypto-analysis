@@ -31,12 +31,14 @@ crypto-analysis/
 ├── ingestion/
 │   ├── client.py               # Cliente CoinGecko (headers, backoff 429, ErroIngestao)
 │   └── bronze.py               # JSONL + gravação idempotente no bucket bronze
-├── pipelines/                  # Um pipeline por endpoint, cada um com tasks.py + flow.py
-│   ├── simple_price/           # GET /simple/price
-│   ├── global_stats/           # GET /global (mcap, volume, dominância BTC/ETH)
-│   └── coins_markets/          # GET /coins/markets (rankings + sparkline)
+├── utils.py                    # Funções genéricas globais (logging, concorrência, artifacts, env)
+├── pipelines/                  # Um pipeline por finalidade, cada um com tasks.py + flow.py
+│   ├── simple_price/           # GET /simple/price (cron 03:00 UTC)
+│   ├── global_stats/           # GET /global (mcap, volume, dominância BTC/ETH) (cron 03:00 UTC)
+│   ├── coins_markets/          # GET /coins/markets (rankings + sparkline) (cron 03:00 UTC)
+│   └── modelagem_medalhao/     # dbt build silver/gold (cron 04:00 UTC)
 └── orchestration/
-    └── pipeline.py             # Flow diário: 3 ingestões → dbt build; serve de todos os flows
+    └── serve.py                # Registro via serve() dos 4 deployments com schedules independentes
 ```
 
 ## Pré-requisitos
@@ -58,6 +60,9 @@ docker compose run --rm pipeline python pipelines/simple_price/flow.py --executa
 docker compose run --rm pipeline python pipelines/global_stats/flow.py --executar-uma-vez
 docker compose run --rm pipeline python pipelines/coins_markets/flow.py --executar-uma-vez
 
+# Rodar a modelagem medalhão (dbt build silver/gold) isolada
+docker compose run --rm pipeline python pipelines/modelagem_medalhao/flow.py --executar-uma-vez
+
 # Rodar dbt build (modelos + testes silver/gold)
 docker compose run --rm pipeline dbt build --project-dir dbt_project --profiles-dir dbt_project
 
@@ -74,6 +79,17 @@ docker compose run --rm pipeline dbt build --project-dir dbt_project --profiles-
 > **Atenção:** nunca rode `dbt build` manualmente enquanto o scheduler estiver
 > gravando no mesmo `dbt.duckdb` — o flow usa o global concurrency limit
 > `duckdb-write=1`, mas comandos manuais fora do Prefect não passam por ele.
+
+## Agendamento
+
+Schedules independentes por pipeline (sem chaining):
+
+| Pipeline | Cron (UTC) |
+|---|---|
+| `ingestao-simple-price` | `0 3 * * *` |
+| `ingestao-global-stats` | `0 3 * * *` |
+| `ingestao-coins-markets` | `0 3 * * *` |
+| `modelagem-medalhao` | `0 4 * * *` (1h após ingestões) |
 
 ## Configuração
 

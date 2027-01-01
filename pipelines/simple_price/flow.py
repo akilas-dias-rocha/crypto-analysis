@@ -9,23 +9,18 @@ Execução única:
 
 from __future__ import annotations
 
-import logging
 import sys
 
 from prefect import flow, get_run_logger
-from prefect.artifacts import create_markdown_artifact
 
 from pipelines.simple_price.tasks import (
     tarefa_carregar,
     tarefa_extrair,
     tarefa_transformar,
 )
+from utils import configurar_logging, criar_artifact_bronze
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(message)s",
-    datefmt="%Y-%m-%dT%H:%M:%S%z",
-)
+configurar_logging()
 
 
 @flow(name="ingestao-simple-price", log_prints=True)
@@ -37,15 +32,11 @@ def simple_price_flow() -> dict:
     linhas = tarefa_transformar(payload)
     resumo = tarefa_carregar(linhas, source_url)
 
-    create_markdown_artifact(
+    criar_artifact_bronze(
         key="resumo-simple-price",
         description="Resumo da ingestão /simple/price",
-        markdown=(
-            "## Ingestão /simple/price\n\n"
-            f"- **Partição:** `{resumo['dt']}`\n"
-            f"- **Bronze:** {resumo['linhas']} linhas em "
-            f"`s3://{resumo['bucket']}/{resumo['chave']}`\n"
-        ),
+        titulo="Ingestão /simple/price",
+        resumo=resumo,
     )
     logger.info(
         "Ingestão simple-price concluída: %d linhas", resumo["linhas"]

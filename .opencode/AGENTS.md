@@ -24,12 +24,14 @@ crypto-analysis/
 ├── ingestion/
 │   ├── client.py               # Cliente CoinGecko (headers, backoff 429, ErroIngestao)
 │   └── bronze.py               # JSONL + gravação idempotente no bucket bronze
-├── pipelines/                  # Um pipeline por endpoint, cada um com tasks.py + flow.py
+├── utils.py                    # Funções genéricas globais (logging, concorrência, artifacts, env)
+├── pipelines/                  # Um pipeline por finalidade, cada um com tasks.py + flow.py
 │   ├── simple_price/           # GET /simple/price
 │   ├── global_stats/           # GET /global
-│   └── coins_markets/          # GET /coins/markets
+│   ├── coins_markets/          # GET /coins/markets
+│   └── modelagem_medalhao/     # dbt build silver/gold
 ├── orchestration/
-│   └── pipeline.py             # Flow diário: 3 ingestões -> dbt build; serve de todos os flows
+│   └── serve.py                # Registro via serve() dos 4 deployments com schedules independentes
 ├── dbt_project/
 │   ├── dbt_project.yml
 │   ├── profiles.yml            # DuckDB + httpfs apontando para o MinIO
